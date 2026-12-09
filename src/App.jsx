@@ -194,9 +194,13 @@ const updateBookingStatus = async (requestId, nextStatus) => {
 }
 const submitEnquiry = async (e) => {
   e.preventDefault()
-  const { data: { session: currentSession } } =
-  await supabase.auth.getSession()
+  alert('Submit button clicked')
+
   const form = e.currentTarget
+
+  const { data: { session: currentSession } } =
+    await supabase.auth.getSession()
+
   const data = new FormData(form)
 
   const name = data.get('name')
