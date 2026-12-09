@@ -6,40 +6,44 @@ const services = [
   {
     icon: '💻',
     title: 'Laptop & Desktop',
-    image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=700&q=85',
-    items: ['Laptop Repair', 'Windows Installation', 'SSD & RAM Upgrade', 'Display / Keyboard Replacement', 'Software Support']
+    description: 'Laptop and desktop repair, Windows installation, upgrades and software support.',
+    image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1200&q=85',
+    items: ['Laptop & Desktop Repair', 'Windows Installation', 'SSD & RAM Upgrade', 'Display / Keyboard Replacement', 'Software Support']
+  },
+  {
+    icon: '🌍',
+    title: 'Website Development',
+    description: 'Professional business websites, online stores and custom business management systems.',
+    image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=85',
+    items: ['Business & Portfolio Websites', 'E-commerce Website Creation', 'Online Store & Payment Integration', 'Attendance Management Systems', 'Payroll Management Systems', 'Inventory & Stock Management Systems', 'Billing / POS Solutions', 'Domain, Hosting & Website Maintenance']
   },
   {
     icon: '🌐',
-    title: 'Online Services',
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=700&q=85',
-    items: ['PAN Application Assistance', 'PF & UAN Assistance', 'Online Form Filling', 'Police Verification Forms', 'Online Applications']
-  },
-  {
-    icon: '🖨️',
-    title: 'Printing & Documentation',
-    image: 'https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=700&q=85',
-    items: ['Xerox & Photocopy', 'Colour Printing', 'Scanning', 'Resume Creation', 'Kannada & English Typing']
-  },
-
-  {
-    icon: '🏠',
-    title: 'Home Appliance Services',
-    image: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=700&q=85',
-    items: ['Washing Machine Service', 'Refrigerator Service', 'Installation & Maintenance']
+    title: 'Online & Land Documentation Services',
+    description: 'Online application assistance and support with selected land and property documentation.',
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=85',
+    items: ['PAN Application Assistance', 'PF & UAN Assistance', 'Online Form Filling', 'Khata Application / Transfer Assistance', 'Land & Property Document Assistance', 'Sale Agreement Documentation Assistance', 'Rental Agreement Assistance', 'Police Verification Forms']
   },
   {
     icon: '📹',
     title: 'CCTV & Security Solutions',
-    image: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=700&q=85',
+    description: 'CCTV installation, troubleshooting and maintenance for homes and businesses.',
+    image: 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=1200&q=85',
     items: ['CCTV Camera Installation', 'CCTV Troubleshooting', 'CCTV Maintenance']
   },
-
   {
-    icon: '🌍',
-    title: 'Website Development',
-    image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=85',
-    items: ['Business Websites', 'E-commerce Websites', 'Portfolio Websites', 'Domain & Hosting Setup', 'Website Maintenance']
+    icon: '🏠',
+    title: 'Home Appliance Services',
+    description: 'Washing machine and refrigerator service through our service technicians.',
+    image: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=1200&q=85',
+    items: ['Washing Machine Service', 'Refrigerator Service', 'Installation & Maintenance']
+  },
+  {
+    icon: '📝',
+    title: 'Documentation, Writing & Editing',
+    description: 'Document preparation, typing, editing and formatting support in Kannada and English.',
+    image: 'https://images.unsplash.com/photo-1455390582262-044c42ec5e5?auto=format&fit=crop&w=1200&q=85',
+    items: ['Kannada & English Typing', 'Document Writing & Editing', 'Application & Letter Drafting', 'Resume / CV Creation', 'PDF Editing & Formatting', 'Document Formatting & Conversion', 'Scanning & Digital Document Preparation']
   }
 ]
 
@@ -53,6 +57,17 @@ const [authPassword, setAuthPassword] = useState('')
 const [authMessage, setAuthMessage] = useState('')
 const [myRequests, setMyRequests] = useState([])
 const [loadingRequests, setLoadingRequests] = useState(false)
+const [profileRole, setProfileRole] = useState('customer')
+const [activeSlide, setActiveSlide] = useState(0)
+
+
+ const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+useEffect(() => {
+  const timer = window.setInterval(() => {
+    setActiveSlide((current) => (current + 1) % services.length)
+  }, 5500)
+  return () => window.clearInterval(timer)
+}, [])
 useEffect(() => {
   supabase.auth.getSession().then(({ data }) => {
     setSession(data.session)
@@ -72,7 +87,7 @@ const handleAuth = async (e) => {
   setAuthMessage('Please wait...')
 
   if (authMode === 'signup') {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
       options: {
@@ -82,8 +97,11 @@ const handleAuth = async (e) => {
 
     if (error) {
       setAuthMessage(error.message)
+    } else if (data.session) {
+      setAuthMessage('Account created successfully. You are now logged in.')
+      setAuthOpen(false)
     } else {
-      setAuthMessage('Registration successful! Please verify your email.')
+      setAuthMessage('Account created. If login is not available yet, check that Confirm email is OFF in Supabase Authentication settings.')
     }
   } else {
     const { error } = await supabase.auth.signInWithPassword({
@@ -104,39 +122,80 @@ const handleLogout = async () => {
   await supabase.auth.signOut()
   setAuthMessage('Logged out successfully.')
 }
-const fetchMyRequests = async () => {
-  if (!session) return
+const loadDashboard = async () => {
+  if (!session) {
+    setMyRequests([])
+    setProfileRole('customer')
+    return
+  }
 
   setLoadingRequests(true)
 
-  const { data, error } = await supabase
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', session.user.id)
+    .maybeSingle()
+
+  if (profileError) {
+    console.error('Profile role lookup error:', profileError)
+    setProfileRole('customer')
+    setMyRequests([])
+    setLoadingRequests(false)
+    return
+  }
+
+  const role = profile?.role === 'admin' ? 'admin' : 'customer'
+  setProfileRole(role)
+
+  let requestQuery = supabase
     .from('service_requests')
-    .select('id, customer_name, service_type, description, status, created_at')
-    .eq('user_id', session.user.id)
+    .select('id, user_id, customer_name, mobile_number, service_type, description, status, created_at')
     .order('created_at', { ascending: false })
+
+  if (role !== 'admin') {
+    requestQuery = requestQuery.eq('user_id', session.user.id)
+  }
+
+  const { data, error } = await requestQuery
 
   if (error) {
     console.error('Booking fetch error:', error)
+    setMyRequests([])
   } else {
     setMyRequests(data || [])
   }
 
   setLoadingRequests(false)
 }
+
 useEffect(() => {
-  if (session) {
-    fetchMyRequests()
-  } else {
-    setMyRequests([])
-  }
+  loadDashboard()
 }, [session])
-const submitEnquiry = async (e) => {
-  e.preventDefault()
-  if (!session) {
-    alert('Please login before booking a service.')
-    setAuthOpen(true)
+
+const updateBookingStatus = async (requestId, nextStatus) => {
+  if (profileRole !== 'admin') return
+  const { error } = await supabase
+    .from('service_requests')
+    .update({ status: nextStatus })
+    .eq('id', requestId)
+
+  if (error) {
+    alert('Could not update booking status. Check the admin permissions.')
+    console.error('Status update error:', error)
     return
   }
+
+  setMyRequests((current) =>
+    current.map((request) =>
+      request.id === requestId ? { ...request, status: nextStatus } : request
+    )
+  )
+}
+const submitEnquiry = async (e) => {
+  e.preventDefault()
+  const { data: { session: currentSession } } =
+  await supabase.auth.getSession()
   const form = e.currentTarget
   const data = new FormData(form)
 
@@ -157,7 +216,7 @@ const submitEnquiry = async (e) => {
   const { error } = await supabase
     .from('service_requests')
     .insert({
-      user_id: session.user.id,
+      user_id: currentSession?.user?.id ?? null,
       customer_name: name,
       mobile_number: phone,
       service_type: service,
@@ -167,8 +226,8 @@ const submitEnquiry = async (e) => {
 
   if (error) {
     if (whatsappTab) whatsappTab.close()
-    alert('Enquiry could not be saved. Please try again.')
-    console.error(error)
+    alert('Booking Error: ' + error.message)
+    console.error('Booking Error:', error)
     return
   }
 
@@ -193,20 +252,30 @@ const submitEnquiry = async (e) => {
   />
 </a>
 
-        <nav>
-          <a href="#home">Home</a>
-          <a href="#services">Services</a>
-          <a href="#how-it-works">How It Works</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+        <button
+          className="mobile-menu-toggle"
+          type="button"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? '✕' : '☰'}
+        </button>
+
+        <nav className={mobileMenuOpen ? 'mobile-nav-open' : ''}>
+          <a href="#home" onClick={() => setMobileMenuOpen(false)}>Home</a>
+          <a href="#services" onClick={() => setMobileMenuOpen(false)}>Services</a>
+          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+          <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
+          <a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact</a>
         </nav>
 
         <a className="nav-button" href="#enquiry">Book a Service</a>
 
 {session ? (
-  <button onClick={handleLogout}>Logout</button>
+  <button className="customer-login-btn" onClick={handleLogout}>Logout</button>
 ) : (
-  <button onClick={() => {
+  <button className="customer-login-btn" onClick={() => {
     setAuthOpen(true)
     setAuthMessage('')
   }}>
@@ -266,26 +335,50 @@ const submitEnquiry = async (e) => {
   </section>
 )}
   {session && (
-  <section className="dashboard">
-    <h2>My Service Bookings</h2>
-    <p>Welcome! View your service request details below.</p>
+  <section className="dashboard" id="dashboard">
+    <div className="dashboard-heading">
+      <div>
+        <span className="eyebrow">{profileRole === 'admin' ? 'ADMIN CONTROL PANEL' : 'CUSTOMER AREA'}</span>
+        <h2>{profileRole === 'admin' ? 'All Customer Bookings' : 'My Service Bookings'}</h2>
+        <p>{profileRole === 'admin' ? 'Review customer requests and update their service status.' : 'View the status and details of your service requests.'}</p>
+      </div>
+      <span className="dashboard-count">{myRequests.length} {myRequests.length === 1 ? 'Booking' : 'Bookings'}</span>
+    </div>
 
     {loadingRequests ? (
-      <p>Loading your bookings...</p>
+      <p>Loading bookings...</p>
     ) : myRequests.length === 0 ? (
-      <p>You have not submitted any service requests yet.</p>
+      <p>{profileRole === 'admin' ? 'No customer bookings found.' : 'You have not submitted any service requests yet.'}</p>
     ) : (
       <div className="booking-list">
         {myRequests.map((request) => (
           <div className="booking-card" key={request.id}>
             <h3>{request.service_type}</h3>
+            {profileRole === 'admin' && (
+              <>
+                <p><strong>Customer:</strong> {request.customer_name}</p>
+                <p><strong>Mobile:</strong> {request.mobile_number || 'Not provided'}</p>
+              </>
+            )}
             <p><strong>Request ID:</strong> {request.id}</p>
             <p><strong>Description:</strong> {request.description}</p>
-            <p><strong>Status:</strong> {request.status}</p>
-            <p>
-              <strong>Date:</strong>{' '}
-              {new Date(request.created_at).toLocaleDateString()}
-            </p>
+            <p><strong>Date:</strong> {new Date(request.created_at).toLocaleString()}</p>
+            {profileRole === 'admin' ? (
+              <label className="booking-status-control">
+                Booking Status
+                <select
+                  value={request.status || 'Pending'}
+                  onChange={(e) => updateBookingStatus(request.id, e.target.value)}
+                >
+                  <option>Pending</option>
+                  <option>In Progress</option>
+                  <option>Completed</option>
+                  <option>Cancelled</option>
+                </select>
+              </label>
+            ) : (
+              <p><strong>Status:</strong> <span className="booking-status">{request.status || 'Pending'}</span></p>
+            )}
           </div>
         ))}
       </div>
@@ -294,41 +387,36 @@ const submitEnquiry = async (e) => {
 )}
   
       <main>
-        <section className="hero" id="home">
-          <div className="hero-content">
-            <span className="eyebrow">YOUR TRUSTED TECHNOLOGY PARTNER</span>
-
-            <h1>
-              Technology Made
-              <span> Simple & Reliable.</span>
-            </h1>
-
-            <p>
-              Laptop repair, desktop support, online services and
-              professional website development — all under one roof.
-            </p>
-
-            <div className="hero-buttons">
-              <a className="btn primary-btn" href="#services">Explore Services →</a>
-              <a className="btn outline-btn" href="#enquiry">Book a Service</a>
+        <section className="hero hero-slider" id="home" aria-label="Featured services">
+          <div className="hero-slider-inner">
+            <div className="hero-content" key={activeSlide}>
+              <span className="eyebrow">HC TECHWORLD SOLUTIONS</span>
+              <h1>{services[activeSlide].title}<span> Made Simple.</span></h1>
+              <p>{services[activeSlide].description}</p>
+              <div className="hero-buttons">
+                <a className="btn primary-btn" href="#enquiry">Enquire Now →</a>
+                <a className="btn outline-btn" href="#services">Explore All Services</a>
+              </div>
+              <div className="hero-trust">
+                <span>✓ Friendly Support</span>
+                <span>✓ Reliable Solutions</span>
+                <span>✓ Multiple Services</span>
+              </div>
             </div>
-
-            <div className="hero-trust">
-              <span>✓ Friendly Support</span>
-              <span>✓ Reliable Solutions</span>
-              <span>✓ Multiple Services</span>
+            <div className="hero-image hero-slide-image" key={`image-${activeSlide}`}>
+              <img src={services[activeSlide].image} alt={services[activeSlide].title} />
+              <div className="image-label">
+                <strong>{services[activeSlide].title}</strong>
+                <span>{activeSlide + 1} / {services.length} services</span>
+              </div>
             </div>
           </div>
-
-          <div className="hero-image">
-            <img
-              src="https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1000&q=90"
-              alt="Technology professional working on equipment"
-            />
-            <div className="image-label">
-              <strong>Smart Solutions</strong>
-              <span>For your everyday technology needs</span>
-            </div>
+          <button className="slider-arrow slider-prev" type="button" aria-label="Previous service" onClick={() => setActiveSlide((activeSlide - 1 + services.length) % services.length)}>‹</button>
+          <button className="slider-arrow slider-next" type="button" aria-label="Next service" onClick={() => setActiveSlide((activeSlide + 1) % services.length)}>›</button>
+          <div className="slider-dots" aria-label="Choose a service slide">
+            {services.map((service, index) => (
+              <button key={service.title} type="button" className={index === activeSlide ? 'active' : ''} aria-label={`Show ${service.title}`} onClick={() => setActiveSlide(index)} />
+            ))}
           </div>
         </section>
 
@@ -434,10 +522,10 @@ const submitEnquiry = async (e) => {
           <span className="eyebrow">ABOUT OUR BUSINESS</span>
           <h2>Welcome to HC TECHWORLD SOLUTIONS</h2>
           <p>
-            We provide computer repair assistance, desktop support,
-            digital documentation and website development services.
-            Our goal is to make technology simpler and more accessible
-            for individuals and businesses.
+            We provide laptop and desktop support, online documentation, printing,
+            website development, CCTV solutions and home appliance service
+            coordination through our technicians. Our goal is to make everyday
+            technology and service needs simpler for individuals and businesses.
           </p>
         </section>
 
@@ -474,6 +562,46 @@ const submitEnquiry = async (e) => {
       <summary>How can I book a service?</summary>
       <p>Submit the enquiry form on our website or contact us by phone.</p>
     </details>
+
+    <details>
+      <summary>Do you provide washing machine and refrigerator service?</summary>
+      <p>Yes. Service and maintenance assistance is available through our service technicians. Share your appliance model and issue in the enquiry form.</p>
+    </details>
+
+    <details>
+      <summary>Do you provide CCTV installation and maintenance?</summary>
+      <p>Yes. We coordinate CCTV camera installation, troubleshooting and maintenance for homes and businesses.</p>
+    </details>
+
+    <details>
+      <summary>Do you provide website design and development?</summary>
+      <p>Yes. We create business and e-commerce websites, and can develop custom attendance, payroll, inventory and billing systems based on requirements.</p>
+    </details>
+
+    <details>
+      <summary>Do you provide business IT support and AMC?</summary>
+      <p>Yes. We offer laptop and desktop maintenance, troubleshooting and onsite support based on the agreed AMC scope.</p>
+    </details>
+
+    <details>
+      <summary>Do you repair laptop motherboards?</summary>
+      <p>We provide selected hardware replacement and upgrade assistance. Motherboard-level and chip-level repairs are not offered.</p>
+    </details>
+
+    <details>
+      <summary>Do you help with Khata and property agreements?</summary>
+      <p>We assist with online applications and preparation support for selected Khata, sale agreement, rental agreement and land/property documentation. Government approvals, legal verification and registration are handled by the relevant authorities or qualified professionals.</p>
+    </details>
+
+    <details>
+      <summary>Do you provide typing, writing and document editing?</summary>
+      <p>Yes. We provide Kannada and English typing, letter and application drafting, resume creation, PDF editing, formatting and document conversion assistance.</p>
+    </details>
+
+    <details>
+      <summary>Can I submit an enquiry without creating an account?</summary>
+      <p>Yes. You can submit a service enquiry without logging in. Customer login is optional and lets registered customers view their service bookings.</p>
+    </details>
   </div>
 </section>
 
@@ -496,24 +624,21 @@ const submitEnquiry = async (e) => {
             />
             <select name="service" required defaultValue="">
               <option value="" disabled>Select a Service</option>
-              <option>Laptop Repair</option>
-              <option>Desktop Support</option>
-              <option>Windows Installation</option>
-              <option>SSD / RAM Upgrade</option>
-              <option>PAN / PF / UAN Assistance</option>
-              <option>Printing & Documentation</option>
+              <option>Laptop & Desktop Services</option>
               <option>Website Development</option>
-
-<option>Website Development</option>
-<option>Washing Machine Service</option>
-<option>Refrigerator Service</option>
-<option>Home Appliance Installation & Maintenance</option>
-<option>CCTV Camera Installation</option>
-<option>CCTV Troubleshooting</option>
-<option>CCTV Maintenance</option>
-<option>Business AMC / IT Support</option>
-<option>Other Services</option>
-
+              <option>Online & Land Documentation Services</option>
+              <option>Khata Application / Transfer Assistance</option>
+              <option>Sale Agreement Assistance</option>
+              <option>Rental Agreement Assistance</option>
+              <option>Land & Property Document Assistance</option>
+              <option>PAN / PF / UAN Assistance</option>
+              <option>Police Verification Forms</option>
+              <option>CCTV & Security Solutions</option>
+              <option>Home Appliance Services</option>
+              <option>Documentation, Writing & Editing</option>
+              <option>Kannada & English Typing</option>
+              <option>Resume / CV Creation</option>
+              <option>PDF Editing & Formatting</option>
               <option>Business AMC / IT Support</option>
               <option>Other Services</option>
             </select>
