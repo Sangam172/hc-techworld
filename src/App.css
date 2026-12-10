@@ -794,28 +794,6 @@ footer {
   .hero-slider .image-label { font-size: 12px; }
 }
 
-
-/* FIX: CUSTOMER LOGIN BUTTON IN THE NAVBAR */
-.navbar .customer-login-btn {
-  appearance: none;
-  border: 0;
-  border-radius: 7px;
-  background: #087f8c;
-  color: #fff;
-  padding: 12px 18px;
-  min-height: 44px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background .2s, transform .2s;
-}
-.navbar .customer-login-btn:hover {
-  background: #066b76;
-  transform: translateY(-2px);
-}
-
 /* FIX: HERO SLIDER PHOTO IS THE FULL BACKGROUND, TEXT SITS ABOVE IT */
 .hero-slider {
   isolation: isolate;
@@ -998,22 +976,7 @@ footer {
   background: #ffead8;
 }
 
-@media (max-width: 560px) {
-  .auth-panel {
-    width: calc(100% - 32px);
-    margin: 20px auto 26px;
-    padding: 24px 20px;
-    border-radius: 13px;
-  }
 
-  .auth-panel h2 {
-    font-size: 23px;
-  }
-
-  .auth-panel input {
-    min-height: 46px;
-    font-size: 16px;
-  }
 }
 
 /* CUSTOMER BOOKING DASHBOARD */

@@ -57,11 +57,8 @@ const [authPassword, setAuthPassword] = useState('')
 const [authMessage, setAuthMessage] = useState('')
 const [myRequests, setMyRequests] = useState([])
 const [loadingRequests, setLoadingRequests] = useState(false)
-const [profileRole, setProfileRole] = useState('customer')
 const [activeSlide, setActiveSlide] = useState(0)
 
-
- const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 useEffect(() => {
   const timer = window.setInterval(() => {
     setActiveSlide((current) => (current + 1) % services.length)
@@ -87,21 +84,19 @@ const handleAuth = async (e) => {
   setAuthMessage('Please wait...')
 
   if (authMode === 'signup') {
-    const { data, error } = await supabase.auth.signUp({
+    const { error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
       options: {
-        data: { full_name: authName }
+        data: { full_name: authName },
+        emailRedirectTo: `${window.location.origin}/`
       }
     })
 
     if (error) {
       setAuthMessage(error.message)
-    } else if (data.session) {
-      setAuthMessage('Account created successfully. You are now logged in.')
-      setAuthOpen(false)
     } else {
-      setAuthMessage('Account created. If login is not available yet, check that Confirm email is OFF in Supabase Authentication settings.')
+      setAuthMessage('Registration successful! Open the verification email on your phone or computer. The link will return to HC TECHWORLD.')
     }
   } else {
     const { error } = await supabase.auth.signInWithPassword({
@@ -122,85 +117,35 @@ const handleLogout = async () => {
   await supabase.auth.signOut()
   setAuthMessage('Logged out successfully.')
 }
-const loadDashboard = async () => {
-  if (!session) {
-    setMyRequests([])
-    setProfileRole('customer')
-    return
-  }
+const fetchMyRequests = async () => {
+  if (!session) return
 
   setLoadingRequests(true)
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', session.user.id)
-    .maybeSingle()
-
-  if (profileError) {
-    console.error('Profile role lookup error:', profileError)
-    setProfileRole('customer')
-    setMyRequests([])
-    setLoadingRequests(false)
-    return
-  }
-
-  const role = profile?.role === 'admin' ? 'admin' : 'customer'
-  setProfileRole(role)
-
-  let requestQuery = supabase
+  const { data, error } = await supabase
     .from('service_requests')
-    .select('id, user_id, customer_name, mobile_number, service_type, description, status, created_at')
+    .select('id, customer_name, service_type, description, status, created_at')
+    .eq('user_id', session.user.id)
     .order('created_at', { ascending: false })
-
-  if (role !== 'admin') {
-    requestQuery = requestQuery.eq('user_id', session.user.id)
-  }
-
-  const { data, error } = await requestQuery
 
   if (error) {
     console.error('Booking fetch error:', error)
-    setMyRequests([])
   } else {
     setMyRequests(data || [])
   }
 
   setLoadingRequests(false)
 }
-
 useEffect(() => {
-  loadDashboard()
-}, [session])
-
-const updateBookingStatus = async (requestId, nextStatus) => {
-  if (profileRole !== 'admin') return
-  const { error } = await supabase
-    .from('service_requests')
-    .update({ status: nextStatus })
-    .eq('id', requestId)
-
-  if (error) {
-    alert('Could not update booking status. Check the admin permissions.')
-    console.error('Status update error:', error)
-    return
+  if (session) {
+    fetchMyRequests()
+  } else {
+    setMyRequests([])
   }
-
-  setMyRequests((current) =>
-    current.map((request) =>
-      request.id === requestId ? { ...request, status: nextStatus } : request
-    )
-  )
-}
+}, [session])
 const submitEnquiry = async (e) => {
   e.preventDefault()
-  alert('Submit button clicked')
-
   const form = e.currentTarget
-
-  const { data: { session: currentSession } } =
-    await supabase.auth.getSession()
-
   const data = new FormData(form)
 
   const name = data.get('name')
@@ -220,7 +165,7 @@ const submitEnquiry = async (e) => {
   const { error } = await supabase
     .from('service_requests')
     .insert({
-      user_id: currentSession?.user?.id ?? null,
+      user_id: session?.user?.id ?? null,
       customer_name: name,
       mobile_number: phone,
       service_type: service,
@@ -230,8 +175,8 @@ const submitEnquiry = async (e) => {
 
   if (error) {
     if (whatsappTab) whatsappTab.close()
-    alert('Booking Error: ' + error.message)
-    console.error('Booking Error:', error)
+    alert('Enquiry could not be saved. Please try again.')
+    console.error(error)
     return
   }
 
@@ -256,36 +201,17 @@ const submitEnquiry = async (e) => {
   />
 </a>
 
-        <button
-          className="mobile-menu-toggle"
-          type="button"
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileMenuOpen}
-          onClick={() => setMobileMenuOpen((open) => !open)}
-        >
-          {mobileMenuOpen ? '✕' : '☰'}
-        </button>
-
-        <nav className={mobileMenuOpen ? 'mobile-nav-open' : ''}>
-          <a href="#home" onClick={() => setMobileMenuOpen(false)}>Home</a>
-          <a href="#services" onClick={() => setMobileMenuOpen(false)}>Services</a>
-          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
-          <a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact</a>
+        <nav>
+          <a href="#home">Home</a>
+          <a href="#services">Services</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
         </nav>
 
         <a className="nav-button" href="#enquiry">Book a Service</a>
 
-{session ? (
-  <button className="customer-login-btn" onClick={handleLogout}>Logout</button>
-) : (
-  <button className="customer-login-btn" onClick={() => {
-    setAuthOpen(true)
-    setAuthMessage('')
-  }}>
-    Customer Login
-  </button>
-)}
+
       </header>
 {authOpen && !session && (
   <section className="auth-panel">
@@ -339,50 +265,26 @@ const submitEnquiry = async (e) => {
   </section>
 )}
   {session && (
-  <section className="dashboard" id="dashboard">
-    <div className="dashboard-heading">
-      <div>
-        <span className="eyebrow">{profileRole === 'admin' ? 'ADMIN CONTROL PANEL' : 'CUSTOMER AREA'}</span>
-        <h2>{profileRole === 'admin' ? 'All Customer Bookings' : 'My Service Bookings'}</h2>
-        <p>{profileRole === 'admin' ? 'Review customer requests and update their service status.' : 'View the status and details of your service requests.'}</p>
-      </div>
-      <span className="dashboard-count">{myRequests.length} {myRequests.length === 1 ? 'Booking' : 'Bookings'}</span>
-    </div>
+  <section className="dashboard">
+    <h2>My Service Bookings</h2>
+    <p>Welcome! View your service request details below.</p>
 
     {loadingRequests ? (
-      <p>Loading bookings...</p>
+      <p>Loading your bookings...</p>
     ) : myRequests.length === 0 ? (
-      <p>{profileRole === 'admin' ? 'No customer bookings found.' : 'You have not submitted any service requests yet.'}</p>
+      <p>You have not submitted any service requests yet.</p>
     ) : (
       <div className="booking-list">
         {myRequests.map((request) => (
           <div className="booking-card" key={request.id}>
             <h3>{request.service_type}</h3>
-            {profileRole === 'admin' && (
-              <>
-                <p><strong>Customer:</strong> {request.customer_name}</p>
-                <p><strong>Mobile:</strong> {request.mobile_number || 'Not provided'}</p>
-              </>
-            )}
             <p><strong>Request ID:</strong> {request.id}</p>
             <p><strong>Description:</strong> {request.description}</p>
-            <p><strong>Date:</strong> {new Date(request.created_at).toLocaleString()}</p>
-            {profileRole === 'admin' ? (
-              <label className="booking-status-control">
-                Booking Status
-                <select
-                  value={request.status || 'Pending'}
-                  onChange={(e) => updateBookingStatus(request.id, e.target.value)}
-                >
-                  <option>Pending</option>
-                  <option>In Progress</option>
-                  <option>Completed</option>
-                  <option>Cancelled</option>
-                </select>
-              </label>
-            ) : (
-              <p><strong>Status:</strong> <span className="booking-status">{request.status || 'Pending'}</span></p>
-            )}
+            <p><strong>Status:</strong> {request.status}</p>
+            <p>
+              <strong>Date:</strong>{' '}
+              {new Date(request.created_at).toLocaleDateString()}
+            </p>
           </div>
         ))}
       </div>
