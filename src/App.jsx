@@ -336,9 +336,10 @@ const submitEnquiry = async (e) => {
           <div className="service-grid">
             {services.map((service) => (
               <article className="service-card" key={service.title}>
-                <div className="service-icon">
-  {service.icon}
-</div>
+                <div className="service-card-visual">
+                  <img src={service.image} alt={service.title} loading="lazy" />
+                  <span className="service-icon">{service.icon}</span>
+                </div>
                 <div className="service-content">
                   <h3>{service.title}</h3>
                   <ul>
